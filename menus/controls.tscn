@@ -1,9 +1,51 @@
 [gd_scene format=3 uid="uid://f04jaehql0ug"]
 
-[ext_resource type="Script" uid="uid://b7a0w5ethdjse" path="res://addons/nSDK/menus/scripts/load_inputs.gd" id="1_qnoyq"]
 [ext_resource type="Script" uid="uid://b5ndjat5xuetk" path="res://addons/nSDK/scripts/buttons/toggle_menu.gd" id="2_mbp4r"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_50scb"]
+
+[sub_resource type="GDScript" id="GDScript_vonw3"]
+resource_name = "load inputs"
+script/source = "extends Control
+
+@export var inputs: Container
+@export var PROFILE: nInputProfile = preload(\"res://controls/profile.tres\")
+
+func _ready() -> void:
+	PROFILE.load_user_map()
+	
+	for category in PROFILE.categories:
+		var container := FoldableContainer.new()
+		container.title = category.display_name
+		container.folded = true
+
+		var vbox := VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+		for action in category.actions:
+			var hbox := HBoxContainer.new()
+			hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+			var label := Label.new()
+			label.text = action.display_name
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hbox.add_child(label)
+
+			for input in action.inputs:
+				hbox.add_child(_build_input_button(input))
+
+			var button := Button.new()
+			button.text = \"+\"
+			hbox.add_child(button)
+
+			vbox.add_child(hbox)
+
+		container.add_child(vbox)
+		inputs.add_child(container)
+
+func _build_input_button(input: nInputEvent) -> Control:
+	return nInputEventDisplay.new(input)
+"
 
 [sub_resource type="GDScript" id="GDScript_g7qum"]
 resource_name = "reset controls"
@@ -37,7 +79,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_50scb")
-script = ExtResource("1_qnoyq")
+script = SubResource("GDScript_vonw3")
 inputs = NodePath("MarginContainer/VBoxContainer/HBoxContainer/Inputs/VBoxContainer")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=1904279159]

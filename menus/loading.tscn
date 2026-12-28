@@ -5,24 +5,7 @@ resource_name = "loading bar"
 script/source = "extends ProgressBar
 
 func _process(_delta: float) -> void:
-	var progress := []
-	var status := ResourceLoader.load_threaded_get_status(
-		SceneLoader.scene_path,
-		progress
-	)
-
-	if progress.size() > 0:
-		value = progress[0] * 100.0
-
-	if status == ResourceLoader.THREAD_LOAD_LOADED:
-		var scene = ResourceLoader.load_threaded_get(
-			SceneLoader.scene_path
-		)
-		get_tree().change_scene_to_packed(scene)
-
-	elif status == ResourceLoader.THREAD_LOAD_FAILED:
-		push_error(\"Failed to load: \" + SceneLoader.scene_path)
-		set_process(false)
+	value = SceneLoader.progress
 "
 
 [node name="PanelContainer" type="PanelContainer" unique_id=590144474]

@@ -1,5 +1,5 @@
-
 extends CharacterBody3D
+class_name PlayerMovement
 
 @export var collision_shape: CollisionShape3D
 @export var camera: Camera3D

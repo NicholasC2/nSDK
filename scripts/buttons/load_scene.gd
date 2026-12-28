@@ -1,5 +1,4 @@
 extends Button
-class_name LoadSceneButton
 
 @export_file("*.tscn") var scene_path: String;
 @export var loading_screen: bool;

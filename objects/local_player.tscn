@@ -1,0 +1,159 @@
+[gd_scene format=3 uid="uid://nihvahfe7pdh"]
+
+[ext_resource type="Script" uid="uid://dpjg6dy1ck2ka" path="res://addons/nSDK/scripts/player/player.gd" id="1_8epgj"]
+[ext_resource type="Texture2D" uid="uid://cr6fl34on0sap" path="res://addons/nSDK/assets/crosshairs/default.png" id="2_u6u2y"]
+[ext_resource type="Texture2D" uid="uid://7p4axumtnwlr" path="res://addons/nSDK/assets/crosshairs/pickup.png" id="3_u6u2y"]
+[ext_resource type="Script" uid="uid://d07tytvn1sipl" path="res://addons/nSDK/menus/pause.gd" id="4_henjy"]
+[ext_resource type="Script" uid="uid://b5ndjat5xuetk" path="res://addons/nSDK/scripts/buttons/toggle_menu.gd" id="5_1o76q"]
+[ext_resource type="Script" uid="uid://jkidfsjb8wj1" path="res://addons/nSDK/scripts/buttons/load_scene.gd" id="6_xjik2"]
+[ext_resource type="PackedScene" uid="uid://dqqc3516efrv5" path="res://addons/nSDK/menus/options.tscn" id="7_yuw0p"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_x6imc"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qlf07"]
+
+[node name="Local Player" type="CharacterBody3D" unique_id=2080049241 node_paths=PackedStringArray("collision_shape", "camera", "raycast", "crosshair_object", "line_mesh")]
+script = ExtResource("1_8epgj")
+collision_shape = NodePath("CollisionShape3D")
+camera = NodePath("CollisionShape3D/Camera3D")
+raycast = NodePath("CollisionShape3D/Camera3D/RayCast3D")
+crosshair_object = NodePath("MarginContainer/Crosshair")
+line_mesh = NodePath("PickupLine")
+line_color = Color(1, 1, 1, 1)
+default = ExtResource("2_u6u2y")
+pickup = ExtResource("3_u6u2y")
+metadata/_custom_type_script = "uid://dpjg6dy1ck2ka"
+
+[node name="PickupLine" type="MeshInstance3D" parent="." unique_id=1178700424]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1550545348]
+shape = SubResource("CapsuleShape3D_x6imc")
+
+[node name="Camera3D" type="Camera3D" parent="CollisionShape3D" unique_id=365007936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61139965, 0)
+
+[node name="RayCast3D" type="RayCast3D" parent="CollisionShape3D/Camera3D" unique_id=1905346001]
+target_position = Vector3(0, 0, -3)
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=190845143]
+z_index = -5
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 25.0
+offset_top = 25.0
+offset_right = -25.0
+offset_bottom = -25.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+metadata/_edit_use_anchors_ = true
+
+[node name="gui" type="GridContainer" parent="MarginContainer" unique_id=1075225892]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Bars" type="VBoxContainer" parent="MarginContainer/gui" unique_id=43558271]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Hunger" type="HBoxContainer" parent="MarginContainer/gui/Bars" unique_id=639253450]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="MarginContainer/gui/Bars/Hunger" unique_id=227250555]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 1
+text = "Hunger"
+
+[node name="ProgressBar" type="ProgressBar" parent="MarginContainer/gui/Bars/Hunger" unique_id=1800692393]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_vertical = 1
+
+[node name="Thirst" type="HBoxContainer" parent="MarginContainer/gui/Bars" unique_id=1124568199]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="MarginContainer/gui/Bars/Thirst" unique_id=2095259731]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 1
+text = "Thirst"
+
+[node name="ProgressBar" type="ProgressBar" parent="MarginContainer/gui/Bars/Thirst" unique_id=893656886]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_vertical = 1
+
+[node name="Crosshair" type="TextureRect" parent="MarginContainer" unique_id=1458028533]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = ExtResource("2_u6u2y")
+
+[node name="Pause Menu" type="CanvasLayer" parent="." unique_id=1285582179]
+layer = 5
+visible = false
+script = ExtResource("4_henjy")
+
+[node name="Buttons" type="MarginContainer" parent="Pause Menu" unique_id=943029361]
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 10.0
+offset_top = -50.5
+offset_right = 80.0
+offset_bottom = 50.5
+grow_vertical = 2
+size_flags_horizontal = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Pause Menu/Buttons" unique_id=362922585]
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 6
+
+[node name="Resume" type="Button" parent="Pause Menu/Buttons/VBoxContainer" unique_id=883125149]
+layout_mode = 2
+text = "Resume"
+
+[node name="Options" type="Button" parent="Pause Menu/Buttons/VBoxContainer" unique_id=335762104 node_paths=PackedStringArray("menu")]
+layout_mode = 2
+text = "Options"
+script = ExtResource("5_1o76q")
+menu = NodePath("../../../Menus/TabContainer/Options Menu")
+
+[node name="Exit" type="Button" parent="Pause Menu/Buttons/VBoxContainer" unique_id=1680766063]
+layout_mode = 2
+text = "Exit"
+script = ExtResource("6_xjik2")
+scene_path = "uid://jki3xa77yh5o"
+
+[node name="Menus" type="MarginContainer" parent="Pause Menu" unique_id=1206998964]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 200.0
+offset_top = 100.0
+offset_right = -200.0
+offset_bottom = -100.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TabContainer" type="TabContainer" parent="Pause Menu/Menus" unique_id=1249076089]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_qlf07")
+current_tab = 0
+tabs_visible = false
+
+[node name="Options Menu" parent="Pause Menu/Menus/TabContainer" unique_id=1871618932 instance=ExtResource("7_yuw0p")]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[connection signal="pressed" from="Pause Menu/Buttons/VBoxContainer/Resume" to="Pause Menu" method="_on_resume_pressed"]
