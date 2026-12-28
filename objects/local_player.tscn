@@ -12,7 +12,7 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qlf07"]
 
-[node name="Local Player" type="CharacterBody3D" unique_id=2080049241 node_paths=PackedStringArray("collision_shape", "camera", "raycast", "crosshair_object", "line_mesh", "equiped_item")]
+[node name="Local Player" type="CharacterBody3D" unique_id=2080049241 node_paths=PackedStringArray("collision_shape", "camera", "raycast", "crosshair_object", "line_mesh", "equip_tool_mesh")]
 script = ExtResource("1_8epgj")
 collision_shape = NodePath("CollisionShape3D")
 camera = NodePath("CollisionShape3D/Camera3D")
@@ -20,12 +20,13 @@ raycast = NodePath("CollisionShape3D/Camera3D/RayCast3D")
 crosshair_object = NodePath("MarginContainer/Crosshair")
 line_mesh = NodePath("PickupLine")
 line_color = Color(1, 1, 1, 1)
-equiped_item = NodePath("Equiped Item")
+equip_tool_mesh = NodePath("Equip Tool Mesh")
 default = ExtResource("2_u6u2y")
 pickup = ExtResource("3_u6u2y")
 metadata/_custom_type_script = "uid://dpjg6dy1ck2ka"
 
-[node name="Equiped Item" type="Node3D" parent="." unique_id=94883555]
+[node name="Equip Tool Mesh" type="MeshInstance3D" parent="." unique_id=830858573]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0.35991156, 0, -0.27849215)
 
 [node name="PickupLine" type="MeshInstance3D" parent="." unique_id=1178700424]
 

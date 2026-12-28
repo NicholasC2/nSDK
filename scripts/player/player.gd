@@ -9,7 +9,8 @@ class_name PlayerMovement
 @export var line_mesh: MeshInstance3D
 var immediate_mesh: ImmediateMesh
 @export var line_color: Color
-@export var equiped_item: Node3D
+@export var equip_tool_mesh: MeshInstance3D
+var equiped_tool: Tool
 
 @export_group("Crosshairs")
 @export var default: Texture2D
@@ -173,32 +174,29 @@ func _physics_process(delta: float) -> void:
 				)
 		
 	if profile.is_action_just_pressed(EQUIP_ACTION):
-		for child: Tool in equiped_item.get_children():
-			child.unequip()
-			child.reparent(get_tree().current_scene)
-			
-			var shapes := child.find_children("*", "CollisionShape3D", true, false)
-			var polygons := child.find_children("*", "CollisionPolygon3D", true, false)
+		var new_object: Object
 
-			var offset := 0.1
-			
-			for shape: CollisionShape3D in shapes:
-				offset += shape.shape.get_debug_mesh().get_aabb().size.y * 0.5
-
-			for polygon: CollisionPolygon3D in polygons:
-				offset += polygon.shape.get_debug_mesh().get_aabb().size.y * 0.5
-			
-			if raycast.is_colliding():
-				child.global_position = raycast.get_collision_point() + (offset * Vector3.UP)
-			else:
-				child.global_position = raycast.to_global(raycast.target_position) + (offset * Vector3.UP)
-		
 		if raycast.is_colliding():
-			var object := raycast.get_collider()
-			if object is Tool:
-				object.reparent(equiped_item)
-				object.transform = Transform3D.IDENTITY
-				object.equip()
+			new_object = raycast.get_collider()
+
+		if equiped_tool is Tool:
+			if equiped_tool.teleport_on_drop:
+				var drop_pos = raycast.to_global(
+					raycast.target_position
+				) if not raycast.is_colliding() else raycast.get_collision_point()
+
+				drop_pos.y += equiped_tool.mesh.get_aabb().size.y / 2.0
+				equiped_tool.unequip(drop_pos)
+			else:
+				equiped_tool.unequip()
+
+			equiped_tool = null
+			equip_tool_mesh.mesh = null
+
+		if new_object is Tool and new_object != equiped_tool:
+			equiped_tool = new_object
+			equiped_tool.equip()
+			equip_tool_mesh.mesh = equiped_tool.mesh
 
 	if profile.get_action_value(PICKUP_ACTION).length() <= 0.5:
 		holding = null
