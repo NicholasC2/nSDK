@@ -9,10 +9,12 @@ class_name PlayerMovement
 @export var line_mesh: MeshInstance3D
 var immediate_mesh: ImmediateMesh
 @export var line_color: Color
+@export var equiped_item: Node3D
 
 @export_group("Crosshairs")
 @export var default: Texture2D
 @export var pickup: Texture2D
+@export var tool: Texture2D
 
 @export_group("Settings")
 @export var strength := 50.0
@@ -42,6 +44,7 @@ const CROUCH_ACTION := &"player_crouch"
 const RUN_ACTION := &"player_run"
 const MOVE_ACTION := &"player_move"
 const PICKUP_ACTION := &"player_pickup"
+const EQUIP_ACTION := &"player_equip"
 
 const MOVE_RIGHT := &"player_move_right"
 const MOVE_LEFT := &"player_move_left"
@@ -149,8 +152,11 @@ func _physics_process(delta: float) -> void:
 	if raycast.is_colliding():
 		var object := raycast.get_collider()
 
-		if object.is_in_group("pickups"):
-			crosshair_object.texture = pickup
+		if object.is_in_group("pickups") or object is Tool:
+			if object is Tool:
+				crosshair_object.texture = tool
+			else:
+				crosshair_object.texture = pickup
 
 			if (
 				profile.get_action_value(PICKUP_ACTION).length() > 0.5
@@ -165,6 +171,34 @@ func _physics_process(delta: float) -> void:
 				grab_start_distance = global_position.distance_to(
 					raycast.get_collision_point()
 				)
+		
+	if profile.is_action_just_pressed(EQUIP_ACTION):
+		for child: Tool in equiped_item.get_children():
+			child.unequip()
+			child.reparent(get_tree().current_scene)
+			
+			var shapes := child.find_children("*", "CollisionShape3D", true, false)
+			var polygons := child.find_children("*", "CollisionPolygon3D", true, false)
+
+			var offset := 0.1
+			
+			for shape: CollisionShape3D in shapes:
+				offset += shape.shape.get_debug_mesh().get_aabb().size.y * 0.5
+
+			for polygon: CollisionPolygon3D in polygons:
+				offset += polygon.shape.get_debug_mesh().get_aabb().size.y * 0.5
+			
+			if raycast.is_colliding():
+				child.global_position = raycast.get_collision_point() + (offset * Vector3.UP)
+			else:
+				child.global_position = raycast.to_global(raycast.target_position) + (offset * Vector3.UP)
+		
+		if raycast.is_colliding():
+			var object := raycast.get_collider()
+			if object is Tool:
+				object.reparent(equiped_item)
+				object.transform = Transform3D.IDENTITY
+				object.equip()
 
 	if profile.get_action_value(PICKUP_ACTION).length() <= 0.5:
 		holding = null
@@ -250,6 +284,8 @@ func _physics_process(delta: float) -> void:
 
 	velocity.x = direction.x * calculated_speed
 	velocity.z = direction.z * calculated_speed
+
+	profile.update_frame_values()
 
 	move_and_slide()
 
