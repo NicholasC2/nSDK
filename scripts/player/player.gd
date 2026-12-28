@@ -155,7 +155,8 @@ func _physics_process(delta: float) -> void:
 
 		if object.is_in_group("pickups") or object is Tool:
 			if object is Tool:
-				crosshair_object.texture = tool
+				if not object.frozen:
+					crosshair_object.texture = tool
 			else:
 				crosshair_object.texture = pickup
 
@@ -163,6 +164,7 @@ func _physics_process(delta: float) -> void:
 				profile.get_action_value(PICKUP_ACTION).length() > 0.5
 				and holding == null
 				and object is RigidBody3D
+				and not (object is Tool and object.frozen)
 			):
 				holding = object
 				holding_position = holding.to_local(
@@ -180,15 +182,15 @@ func _physics_process(delta: float) -> void:
 			new_object = raycast.get_collider()
 
 		if equiped_tool is Tool:
-			if equiped_tool.teleport_on_drop:
+			if equiped_tool.frozen:
+				equiped_tool.unequip()
+			else:
 				var drop_pos = raycast.to_global(
 					raycast.target_position
 				) if not raycast.is_colliding() else raycast.get_collision_point()
 
 				drop_pos.y += equiped_tool.mesh.get_aabb().size.y / 2.0
 				equiped_tool.unequip(drop_pos)
-			else:
-				equiped_tool.unequip()
 
 			equiped_tool = null
 			equip_tool_mesh.mesh = null

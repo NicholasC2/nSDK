@@ -38,6 +38,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61139965, 0)
 
 [node name="RayCast3D" type="RayCast3D" parent="CollisionShape3D/Camera3D" unique_id=1905346001]
 target_position = Vector3(0, 0, -3)
+collision_mask = 3
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=190845143]
 z_index = -5
