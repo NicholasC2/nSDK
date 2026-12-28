@@ -1,0 +1,128 @@
+[gd_scene format=3 uid="uid://f04jaehql0ug"]
+
+[ext_resource type="Script" uid="uid://b7a0w5ethdjse" path="res://addons/nSDK/menus/scripts/load_inputs.gd" id="1_qnoyq"]
+[ext_resource type="Script" uid="uid://b5ndjat5xuetk" path="res://addons/nSDK/scripts/buttons/toggle_menu.gd" id="2_mbp4r"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_50scb"]
+
+[sub_resource type="GDScript" id="GDScript_g7qum"]
+resource_name = "reset controls"
+script/source = "extends Button
+
+@export var reset_confirm: Control;
+
+func _ready() -> void:
+	reset_confirm.hide()
+
+func _pressed() -> void:
+	reset_confirm.show()
+"
+
+[sub_resource type="GDScript" id="GDScript_rl68a"]
+resource_name = "reset controls"
+script/source = "extends Button
+
+@export var menu: Control;
+@export var PROFILE: nInputProfile = preload(\"res://controls/profile.tres\")
+
+func _pressed() -> void:
+	PROFILE.reset()
+	menu.hide()
+"
+
+[node name="Controls" type="Panel" unique_id=1359676490 node_paths=PackedStringArray("inputs")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_50scb")
+script = ExtResource("1_qnoyq")
+inputs = NodePath("MarginContainer/VBoxContainer/HBoxContainer/Inputs/VBoxContainer")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1904279159]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=255175840]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=251149889]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Inputs" type="ScrollContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=371987245]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer/Inputs" unique_id=1450528748]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Button" type="Button" parent="MarginContainer/VBoxContainer" unique_id=854495854 node_paths=PackedStringArray("reset_confirm")]
+layout_mode = 2
+size_flags_vertical = 8
+text = "Reset controls to default"
+script = SubResource("GDScript_g7qum")
+reset_confirm = NodePath("../../../Reset Confirm")
+
+[node name="Reset Confirm" type="Panel" parent="." unique_id=1902280107]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Reset Confirm" unique_id=1074672451]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -42.0
+offset_right = 150.0
+offset_bottom = 42.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Label" type="Label" parent="Reset Confirm/VBoxContainer" unique_id=1271456107]
+custom_minimum_size = Vector2(150, 0)
+custom_maximum_size = Vector2(300, -1)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 6
+text = "Are you sure you want to reset your controls to default?"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Reset Confirm/VBoxContainer" unique_id=246073596]
+layout_mode = 2
+
+[node name="Yes" type="Button" parent="Reset Confirm/VBoxContainer/HBoxContainer" unique_id=1661206039 node_paths=PackedStringArray("menu")]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Yes"
+script = SubResource("GDScript_rl68a")
+menu = NodePath("../../..")
+
+[node name="No" type="Button" parent="Reset Confirm/VBoxContainer/HBoxContainer" unique_id=1469020916 node_paths=PackedStringArray("menu")]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "No"
+script = ExtResource("2_mbp4r")
+menu = NodePath("../../..")

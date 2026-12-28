@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://cscclne0sqkf6"]
+
+[sub_resource type="GDScript" id="GDScript_yjgyn"]
+resource_name = "loading bar"
+script/source = "extends ProgressBar
+
+func _process(_delta: float) -> void:
+	var progress := []
+	var status := ResourceLoader.load_threaded_get_status(
+		SceneLoader.scene_path,
+		progress
+	)
+
+	if progress.size() > 0:
+		value = progress[0] * 100.0
+
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		var scene = ResourceLoader.load_threaded_get(
+			SceneLoader.scene_path
+		)
+		get_tree().change_scene_to_packed(scene)
+
+	elif status == ResourceLoader.THREAD_LOAD_FAILED:
+		push_error(\"Failed to load: \" + SceneLoader.scene_path)
+		set_process(false)
+"
+
+[node name="PanelContainer" type="PanelContainer" unique_id=590144474]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=646559539]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="CenterContainer" unique_id=132117022]
+layout_mode = 2
+text = "Loading..."
+
+[node name="ProgressBar" type="ProgressBar" parent="." unique_id=1440414168]
+layout_mode = 2
+size_flags_vertical = 8
+script = SubResource("GDScript_yjgyn")

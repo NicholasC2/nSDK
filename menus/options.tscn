@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://dqqc3516efrv5"]
+
+[ext_resource type="Script" uid="uid://dlyh60fc4qcm" path="res://addons/nSDK/scripts/sliders/audio.gd" id="1_ph6cn"]
+[ext_resource type="PackedScene" uid="uid://f04jaehql0ug" path="res://addons/nSDK/menus/controls.tscn" id="2_ph6cn"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j5a6p"]
+
+[node name="TabContainer" type="TabContainer" unique_id=1871618932]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Audio" type="Panel" parent="." unique_id=651796412]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_j5a6p")
+metadata/_tab_index = 0
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Audio" unique_id=689912761]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Audio/ScrollContainer" unique_id=512514118]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Master" type="HBoxContainer" parent="Audio/ScrollContainer/VBoxContainer" unique_id=1062300768]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Audio/ScrollContainer/VBoxContainer/Master" unique_id=1502838140]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "Master"
+
+[node name="Volume" type="Label" parent="Audio/ScrollContainer/VBoxContainer/Master" unique_id=196370796]
+layout_mode = 2
+
+[node name="HSlider" type="HSlider" parent="Audio/ScrollContainer/VBoxContainer/Master" unique_id=404925068 node_paths=PackedStringArray("label")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+value = 100.0
+script = ExtResource("1_ph6cn")
+label = NodePath("../Volume")
+
+[node name="Controls" parent="." unique_id=1359676490 instance=ExtResource("2_ph6cn")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
