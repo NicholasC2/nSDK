@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://dqqc3516efrv5" path="res://addons/nSDK/menus/options.tscn" id="7_yuw0p"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_x6imc"]
+radius = 0.3865
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qlf07"]
 
@@ -20,13 +21,10 @@ raycast = NodePath("CollisionShape3D/Camera3D/RayCast3D")
 crosshair_object = NodePath("MarginContainer/Crosshair")
 line_mesh = NodePath("PickupLine")
 line_color = Color(1, 1, 1, 1)
-equip_tool_mesh = NodePath("Equip Tool Mesh")
+equip_tool_mesh = NodePath("CollisionShape3D/Camera3D/Equip Tool Mesh")
 default = ExtResource("2_u6u2y")
 pickup = ExtResource("3_u6u2y")
 metadata/_custom_type_script = "uid://dpjg6dy1ck2ka"
-
-[node name="Equip Tool Mesh" type="MeshInstance3D" parent="." unique_id=830858573]
-transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0.35991156, 0, -0.27849215)
 
 [node name="PickupLine" type="MeshInstance3D" parent="." unique_id=1178700424]
 
@@ -39,6 +37,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61139965, 0)
 [node name="RayCast3D" type="RayCast3D" parent="CollisionShape3D/Camera3D" unique_id=1905346001]
 target_position = Vector3(0, 0, -3)
 collision_mask = 3
+collide_with_areas = true
+
+[node name="Equip Tool Mesh" type="MeshInstance3D" parent="CollisionShape3D/Camera3D" unique_id=830858573]
+transform = Transform3D(0.5, 0, 0, 0, 0.19200657, -0.4616638, 0, 0.4616638, 0.19200657, 0.35991156, -0.29591686, -0.27849215)
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=190845143]
 z_index = -5

@@ -11,6 +11,7 @@ var immediate_mesh: ImmediateMesh
 @export var line_color: Color
 @export var equip_tool_mesh: MeshInstance3D
 var equiped_tool: Tool
+var equip_next_frame: bool = false
 
 @export_group("Crosshairs")
 @export var default: Texture2D
@@ -84,6 +85,7 @@ func _ready() -> void:
 	var look := profile.get_action(LOOK_ACTION)
 	var jump := profile.get_action(JUMP_ACTION)
 	var crouch := profile.get_action(CROUCH_ACTION)
+	var equip := profile.get_action(EQUIP_ACTION)
 
 	if look:
 		look.value_changed.connect(_on_look)
@@ -93,12 +95,16 @@ func _ready() -> void:
 
 	if crouch:
 		crouch.value_changed.connect(_on_crouch)
+	
+	if equip:
+		equip.value_changed.connect(_on_equip)
 
 
 func _exit_tree() -> void:
 	var look := profile.get_action(LOOK_ACTION)
 	var jump := profile.get_action(JUMP_ACTION)
 	var crouch := profile.get_action(CROUCH_ACTION)
+	var equip := profile.get_action(EQUIP_ACTION)
 
 	if look and look.value_changed.is_connected(_on_look):
 		look.value_changed.disconnect(_on_look)
@@ -108,6 +114,9 @@ func _exit_tree() -> void:
 
 	if crouch and crouch.value_changed.is_connected(_on_crouch):
 		crouch.value_changed.disconnect(_on_crouch)
+	
+	if equip and equip.value_changed.is_connected(_on_equip):
+		equip.value_changed.disconnect(_on_equip)
 
 func draw_grab_line(start: Vector3, end: Vector3) -> void:
 	line_mesh_data.clear_surfaces()
@@ -153,29 +162,31 @@ func _physics_process(delta: float) -> void:
 	if raycast.is_colliding():
 		var object := raycast.get_collider()
 
-		if object.is_in_group("pickups") or object is Tool:
-			if object is Tool:
-				if not object.frozen:
-					crosshair_object.texture = tool
-			else:
-				crosshair_object.texture = pickup
+		if object.is_in_group("pickups") or object is RigidBody3D:
+			if not object.freeze:
+				if object is Tool:
+						crosshair_object.texture = tool
+				else:
+						crosshair_object.texture = pickup
 
-			if (
-				profile.get_action_value(PICKUP_ACTION).length() > 0.5
-				and holding == null
-				and object is RigidBody3D
-				and not (object is Tool and object.frozen)
-			):
-				holding = object
-				holding_position = holding.to_local(
-					raycast.get_collision_point()
-				)
+				if (
+					profile.get_action_value(PICKUP_ACTION).length() > 0.5
+					and holding == null
+					and object is RigidBody3D
+					and not (object is Tool and object.frozen)
+				):
+					holding = object
+					holding_position = holding.to_local(
+						raycast.get_collision_point()
+					)
 
-				grab_start_distance = global_position.distance_to(
-					raycast.get_collision_point()
-				)
+					grab_start_distance = global_position.distance_to(
+						raycast.get_collision_point()
+					)
+	
+	if equip_next_frame:
+		equip_next_frame = false
 		
-	if profile.is_action_just_pressed(EQUIP_ACTION):
 		var new_object: Object
 
 		if raycast.is_colliding():
@@ -199,6 +210,9 @@ func _physics_process(delta: float) -> void:
 			equiped_tool = new_object
 			equiped_tool.equip()
 			equip_tool_mesh.mesh = equiped_tool.mesh
+
+	if equiped_tool is Tool:
+		equiped_tool.update(self, delta)
 
 	if profile.get_action_value(PICKUP_ACTION).length() <= 0.5:
 		holding = null
@@ -285,10 +299,13 @@ func _physics_process(delta: float) -> void:
 	velocity.x = direction.x * calculated_speed
 	velocity.z = direction.z * calculated_speed
 
-	profile.update_frame_values()
-
 	move_and_slide()
 
+func _on_equip(value: Vector2) -> void:
+	if value.length() <= 0.5:
+		return
+
+	equip_next_frame = true
 
 func _on_look(value: Vector2, delta: float = 1.0) -> void:
 	rotate_y(-value.x * look_sensitivity * 2.0 * delta)
@@ -336,5 +353,12 @@ func _on_crouch(value: Vector2) -> void:
 		collision_shape.shape,
 		"height",
 		CROUCH_HEIGHT[crouch_state],
+		0.15
+	)
+	
+	crouch_tween.tween_property(
+		camera,
+		"position:y",
+		CROUCH_HEIGHT[crouch_state] / 2,
 		0.15
 	)
