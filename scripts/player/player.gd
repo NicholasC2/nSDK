@@ -5,15 +5,27 @@ class_name PlayerMovement
 @export var camera: Camera3D
 @export var raycast: RayCast3D
 @export var profile: nInputProfile = preload("res://controls/profile.tres")
-@export var crosshair_object: TextureRect
-@export var line_mesh: MeshInstance3D
-var immediate_mesh: ImmediateMesh
-@export var line_color: Color
-@export var equip_tool_mesh: MeshInstance3D
-var equiped_tool: Tool
-var equip_next_frame: bool = false
 
-@export_group("Crosshairs")
+@export_group("Equip")
+@export var equip_tool_node: Node3D
+@export var equip_tool_camera: Camera3D
+var equiped_tool: Tool
+
+@export_group("Pickup")
+@export var line_mesh: MeshInstance3D
+@export var line_color: Color
+
+var immediate_mesh: ImmediateMesh
+var holding: Node3D
+var holding_position: Vector3
+var grab_start_position: Vector3
+var grab_start_distance: float
+
+var line_material := StandardMaterial3D.new()
+var line_mesh_data := ImmediateMesh.new()
+
+@export_group("Crosshair")
+@export var crosshair_object: TextureRect
 @export var default: Texture2D
 @export var pickup: Texture2D
 @export var tool: Texture2D
@@ -56,14 +68,6 @@ const MOVE_BACK := &"player_move_back"
 var crouch_state := CrouchState.STANDING
 var running := false
 var crouch_tween: Tween
-
-var holding: Node3D
-var holding_position: Vector3
-var grab_start_position: Vector3
-var grab_start_distance: float
-
-var line_material := StandardMaterial3D.new()
-var line_mesh_data := ImmediateMesh.new()
 
 func _ready() -> void:
 	line_mesh.mesh = line_mesh_data
@@ -143,6 +147,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	equip_tool_camera.transform = camera.transform
+	
 	Input.mouse_mode = (
 		Input.MOUSE_MODE_VISIBLE
 		if PauseMenu.paused
@@ -162,54 +168,25 @@ func _physics_process(delta: float) -> void:
 	if raycast.is_colliding():
 		var object := raycast.get_collider()
 
-		if object.is_in_group("pickups") or object is RigidBody3D:
-			if not object.freeze:
-				if object is Tool:
-						crosshair_object.texture = tool
-				else:
-						crosshair_object.texture = pickup
-
-				if (
-					profile.get_action_value(PICKUP_ACTION).length() > 0.5
-					and holding == null
-					and object is RigidBody3D
-					and not (object is Tool and object.frozen)
-				):
-					holding = object
-					holding_position = holding.to_local(
-						raycast.get_collision_point()
-					)
-
-					grab_start_distance = global_position.distance_to(
-						raycast.get_collision_point()
-					)
-	
-	if equip_next_frame:
-		equip_next_frame = false
-		
-		var new_object: Object
-
-		if raycast.is_colliding():
-			new_object = raycast.get_collider()
-
-		if equiped_tool is Tool:
-			if equiped_tool.frozen:
-				equiped_tool.unequip()
+		if (object.is_in_group("pickups") and object is RigidBody3D) or object is Tool:
+			if object is Tool:
+				crosshair_object.texture = tool
 			else:
-				var drop_pos = raycast.to_global(
-					raycast.target_position
-				) if not raycast.is_colliding() else raycast.get_collision_point()
+				crosshair_object.texture = pickup
 
-				drop_pos.y += equiped_tool.mesh.get_aabb().size.y / 2.0
-				equiped_tool.unequip(drop_pos)
+			if (
+				profile.get_action_value(PICKUP_ACTION).length() > 0.5
+				and holding == null
+				and not object.freeze
+			):
+				holding = object
+				holding_position = holding.to_local(
+					raycast.get_collision_point()
+				)
 
-			equiped_tool = null
-			equip_tool_mesh.mesh = null
-
-		if new_object is Tool and new_object != equiped_tool:
-			equiped_tool = new_object
-			equiped_tool.equip()
-			equip_tool_mesh.mesh = equiped_tool.mesh
+				grab_start_distance = global_position.distance_to(
+					raycast.get_collision_point()
+				)
 
 	if equiped_tool is Tool:
 		equiped_tool.update(self, delta)
@@ -305,7 +282,58 @@ func _on_equip(value: Vector2) -> void:
 	if value.length() <= 0.5:
 		return
 
-	equip_next_frame = true
+	if equiped_tool is Tool:
+		equiped_tool.__unequip_internal()
+		
+		for child in equip_tool_node.get_children():
+			child.queue_free()
+		
+		if not equiped_tool.frozen:
+			equiped_tool.global_position = raycast.to_global(
+				raycast.target_position
+			) if not raycast.is_colliding() else raycast.get_collision_point()
+			
+			if raycast.is_colliding():
+				var lowest_point := INF
+
+				for child in equiped_tool.find_children("*", "CollisionShape3D", true, false):
+					var collision := child as CollisionShape3D
+					var aabb := collision.shape.get_debug_mesh().get_aabb()
+					var world_aabb := collision.global_transform * aabb
+
+					lowest_point = min(lowest_point, world_aabb.position.y)
+
+				for child in equiped_tool.find_children("*", "CollisionPolygon3D", true, false):
+					var polygon := child as CollisionPolygon3D
+
+					for point in polygon.polygon:
+						var world_point := polygon.to_global(Vector3(point.x, point.y, 0))
+						lowest_point = min(lowest_point, world_point.y)
+
+				if lowest_point != INF:
+					equiped_tool.global_position.y -= lowest_point
+
+	if raycast.is_colliding():
+		var object := raycast.get_collider()
+
+		if object is Tool and object != equiped_tool:
+			equiped_tool = object
+			
+			if equiped_tool.model:
+				var new_model = equiped_tool.model.duplicate()
+				
+				new_model.transform = Transform3D.IDENTITY
+				new_model.visible = true
+				equip_tool_node.add_child(new_model)
+				
+				if equip_tool_node.has_method("update_render_layer"):
+					equip_tool_node.update_render_layer()
+			
+			equiped_tool.__equip_internal()
+		else:
+			equiped_tool = null
+	else:
+		equiped_tool = null
 
 func _on_look(value: Vector2, delta: float = 1.0) -> void:
 	rotate_y(-value.x * look_sensitivity * 2.0 * delta)
@@ -359,6 +387,7 @@ func _on_crouch(value: Vector2) -> void:
 	crouch_tween.tween_property(
 		camera,
 		"position:y",
-		CROUCH_HEIGHT[crouch_state] / 2,
+		CROUCH_HEIGHT[crouch_state] / 10 / 3,
 		0.15
 	)
+	

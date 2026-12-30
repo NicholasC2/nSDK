@@ -11,7 +11,7 @@ func _ready() -> void:
 	var new_value = round(AudioServer.get_bus_volume_linear(bus_index) * 50)
 	
 	if(label):
-		label.text = str(int(new_value))
+		label.text = str(int(new_value))+"%"
 	
 	set_value_no_signal(new_value)
 
@@ -20,6 +20,6 @@ func _value_changed(new_value: float) -> void:
 		return
 	
 	if(label):
-		label.text = str(int(new_value))
+		label.text = str(int(new_value))+"%"
 
 	AudioServer.set_bus_volume_linear(bus_index, new_value / 50)

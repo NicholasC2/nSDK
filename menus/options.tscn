@@ -5,6 +5,222 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_j5a6p"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_u44wc"]
+
+[sub_resource type="GDScript" id="GDScript_u44wc"]
+resource_name = "resolution"
+script/source = "extends OptionButton
+
+const PERCENTAGES: Array[float] = [0.5, 0.6, 0.7, 0.8, 0.9]
+
+var last_value: Vector2i = Vector2i.ZERO
+var window: Window
+
+
+func _ready() -> void:
+	window = get_window()
+	window.size_changed.connect(update)
+	update()
+
+
+func update() -> void:
+	clear()
+
+	var screen := DisplayServer.window_get_current_screen()
+	var native_res := DisplayServer.screen_get_size(screen)
+
+	disabled = window.mode == Window.MODE_FULLSCREEN
+
+	for percent in PERCENTAGES:
+		var res := Vector2i(
+			roundi(native_res.x * percent),
+			roundi(native_res.y * percent)
+		)
+
+		var is_current := res == window.size
+
+		add_item(\"%d x %d%s\" % [res.x, res.y, \" (Current)\" if is_current else \"\"])
+
+		if is_current:
+			select(item_count - 1)
+
+
+func set_resolution(res: Vector2i) -> bool:
+	if window.size == res:
+		return false
+
+	DisplayServer.window_set_size(res)
+	
+	return true
+
+
+func apply() -> bool:
+	var selected_res := get_selected_resolution()
+
+	if selected_res == window.size or window.mode == Window.MODE_FULLSCREEN:
+		return false
+
+	last_value = window.size
+
+	return set_resolution(selected_res)
+
+
+func revert() -> void:
+	if last_value == Vector2i.ZERO:
+		return
+
+	set_resolution(last_value)
+
+	last_value = Vector2i.ZERO
+	update()
+
+
+func get_selected_resolution() -> Vector2i:
+	var screen := DisplayServer.window_get_current_screen()
+	var native_res := DisplayServer.screen_get_size(screen)
+	var percent := PERCENTAGES[selected]
+
+	return Vector2i(
+		roundi(native_res.x * percent),
+		roundi(native_res.y * percent)
+	)
+
+func confirm() -> void:
+	last_value = Vector2i.ZERO
+"
+
+[sub_resource type="GDScript" id="GDScript_tjmbh"]
+resource_name = "fullscreen"
+script/source = "extends CheckBox
+
+var last_value: Variant = null
+var last_res: Vector2i
+var window: Window
+
+func _ready() -> void:
+	window = get_window()
+	window.size_changed.connect(update)
+	update()
+
+func update() -> void:
+	button_pressed = window.mode == Window.MODE_FULLSCREEN
+
+func apply() -> bool:
+	var current_value := window.mode == Window.MODE_FULLSCREEN
+	var new_value := button_pressed
+
+	if new_value == current_value:
+		return false
+
+	last_value = window.mode
+	
+	if new_value:
+		last_res = window.size
+	
+	set_value(new_value)
+
+	return true
+
+func set_value(value: bool):
+	if (window.mode == Window.MODE_FULLSCREEN) == value:
+		return
+	
+	window.mode = Window.MODE_FULLSCREEN if value else Window.MODE_WINDOWED
+	
+	if not value:
+		DisplayServer.window_set_size(last_res)
+
+func revert() -> void:
+	if last_value == null:
+		return
+
+	set_value(last_value)
+
+	if not last_value:
+		DisplayServer.window_set_size(last_res)
+
+	last_value = null
+	update()
+
+func confirm() -> void:
+	last_value = null
+"
+
+[sub_resource type="GDScript" id="GDScript_wasjm"]
+resource_name = "apply graphics settings"
+script/source = "extends Button
+
+@export var options: Array[Control]
+@export var revert_dialog: ConfirmationDialog
+
+func _ready() -> void:
+	revert_dialog.hide()
+
+func _pressed() -> void:
+	var anything_changed := false
+
+	for option in options:
+		if option.has_method(\"apply\"):
+			if option.apply():
+				anything_changed = true
+
+	if anything_changed:
+		revert_dialog.show()
+
+func confirm() -> void:
+	for option in options:
+		if option.has_method(\"confirm\"):
+			option.confirm()
+
+func revert() -> void:
+	for option in options:
+		if option.has_method(\"revert\"):
+			option.revert()
+"
+
+[sub_resource type="GDScript" id="GDScript_d4aoa"]
+resource_name = "apply confirm"
+script/source = "extends ConfirmationDialog
+
+@export var apply_button: Control
+@export var countdown_time: float = 5.0
+
+var current_time: float
+var label_text: String = \"Keep selected graphics settings?\"
+
+func _ready() -> void:
+	canceled.connect(revert_settings)
+	confirmed.connect(confirm_settings)
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+
+	current_time -= delta
+
+	dialog_text = label_text + \"\\nReverting in \" + str(ceili(maxf(current_time, 0.0)))
+
+	if current_time <= 0.0:
+		revert_settings()
+
+func confirm_settings() -> void:
+	if apply_button.has_method(\"confirm\"):
+		apply_button.confirm()
+	
+	hide()
+	
+func revert_settings() -> void:
+	if apply_button.has_method(\"revert\"):
+		apply_button.revert()
+	
+	hide()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		current_time = countdown_time
+"
+
 [node name="TabContainer" type="TabContainer" unique_id=1871618932]
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,9 +229,10 @@ grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-current_tab = 0
+current_tab = 1
 
 [node name="Audio" type="Panel" parent="." unique_id=651796412]
+visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_j5a6p")
 metadata/_tab_index = 0
@@ -36,29 +253,101 @@ horizontal_scroll_mode = 0
 [node name="VBoxContainer" type="VBoxContainer" parent="Audio/ScrollContainer" unique_id=512514118]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
 
-[node name="Master" type="HBoxContainer" parent="Audio/ScrollContainer/VBoxContainer" unique_id=1062300768]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="Audio/ScrollContainer/VBoxContainer/Master" unique_id=1502838140]
+[node name="Label" type="Label" parent="Audio/ScrollContainer/VBoxContainer" unique_id=1502838140]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 text = "Master"
 
-[node name="Volume" type="Label" parent="Audio/ScrollContainer/VBoxContainer/Master" unique_id=196370796]
+[node name="HBoxContainer" type="HBoxContainer" parent="Audio/ScrollContainer/VBoxContainer" unique_id=684169532]
 layout_mode = 2
+size_flags_horizontal = 0
 
-[node name="HSlider" type="HSlider" parent="Audio/ScrollContainer/VBoxContainer/Master" unique_id=404925068 node_paths=PackedStringArray("label")]
+[node name="HSlider" type="HSlider" parent="Audio/ScrollContainer/VBoxContainer/HBoxContainer" unique_id=404925068 node_paths=PackedStringArray("label")]
+custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_horizontal = 2
 size_flags_vertical = 3
 value = 100.0
 script = ExtResource("1_ph6cn")
 label = NodePath("../Volume")
 
+[node name="Volume" type="Label" parent="Audio/ScrollContainer/VBoxContainer/HBoxContainer" unique_id=196370796]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 1
+text = "100"
+
+[node name="Graphics" type="Panel" parent="." unique_id=1257055690]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_u44wc")
+metadata/_tab_index = 1
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Graphics" unique_id=844091048]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Graphics/VBoxContainer" unique_id=807655297]
+layout_mode = 2
+size_flags_vertical = 19
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Graphics/VBoxContainer/ScrollContainer" unique_id=1565761023]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Resolution" type="Label" parent="Graphics/VBoxContainer/ScrollContainer/VBoxContainer" unique_id=935617344]
+layout_mode = 2
+text = "Resolution"
+
+[node name="OptionButton" type="OptionButton" parent="Graphics/VBoxContainer/ScrollContainer/VBoxContainer" unique_id=1105355814]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+size_flags_vertical = 0
+script = SubResource("GDScript_u44wc")
+
+[node name="CheckBox" type="CheckBox" parent="Graphics/VBoxContainer/ScrollContainer/VBoxContainer" unique_id=1974113332]
+layout_mode = 2
+text = "Fullscreen"
+script = SubResource("GDScript_tjmbh")
+
+[node name="Button" type="Button" parent="Graphics/VBoxContainer" unique_id=1111888983 node_paths=PackedStringArray("options", "revert_dialog")]
+layout_mode = 2
+size_flags_vertical = 10
+text = "Apply"
+script = SubResource("GDScript_wasjm")
+options = [NodePath("../ScrollContainer/VBoxContainer/OptionButton"), NodePath("../ScrollContainer/VBoxContainer/CheckBox")]
+revert_dialog = NodePath("../../ConfirmationDialog")
+
+[node name="ConfirmationDialog" type="ConfirmationDialog" parent="Graphics" unique_id=307380190 node_paths=PackedStringArray("apply_button")]
+oversampling_override = 1.0
+mode = 3
+title = "Confirm"
+initial_position = 1
+size = Vector2i(447, 106)
+unresizable = true
+borderless = true
+always_on_top = true
+unfocusable = true
+sharp_corners = true
+content_scale_mode = 2
+ok_button_text = "Yes"
+dialog_text = "Keep selected graphics settings?"
+dialog_autowrap = true
+cancel_button_text = "No"
+script = SubResource("GDScript_d4aoa")
+apply_button = NodePath("../VBoxContainer/Button")
+
 [node name="Controls" parent="." unique_id=1359676490 instance=ExtResource("2_ph6cn")]
 visible = false
 layout_mode = 2
-metadata/_tab_index = 1
+metadata/_tab_index = 2

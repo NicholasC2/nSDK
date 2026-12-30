@@ -7,7 +7,7 @@ const SCREW_IN_ACTION := &"tool_screw_in"
 const SCREW_OUT_ACTION := &"tool_screw_out"
 const ACTION_ACTION := &"tool_action"
 
-@export var mesh: Mesh
+@export var model: Node3D
 @export var frozen: bool = false
 
 var is_equipped: bool = false
@@ -29,7 +29,7 @@ func _ready() -> void:
 	if action:
 		action.value_changed.connect(__action_internal)
 	
-	collision_layer = 2 if frozen else 1 | 2
+	collision_layer = 2 if frozen else 1 + 2
 	freeze = frozen
 
 
@@ -79,20 +79,27 @@ func screw_out(value: Vector2) -> void:
 	pass
 
 func equip() -> void:
+	pass
+
+func unequip() -> void:
+	pass
+
+func __equip_internal() -> void:
 	is_equipped = true
-	
 	visible = false
 	freeze = true
 	collision_layer = 0
-
-func unequip(new_pos: Vector3 = Vector3.INF) -> void:
-	is_equipped = false
 	
+	equip()
+
+func __unequip_internal() -> void:
+	is_equipped = false
 	visible = true
 	freeze = frozen
 	
-	if not frozen:
-		collision_layer = 1 | 2
-
-	if new_pos != Vector3.INF:
-		global_position = new_pos
+	if frozen:
+		collision_layer = 2
+	else:
+		collision_layer = 1 + 2
+	
+	unequip()
