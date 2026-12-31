@@ -2,7 +2,8 @@
 
 [ext_resource type="Script" uid="uid://dpjg6dy1ck2ka" path="res://addons/nSDK/scripts/player/player.gd" id="1_8epgj"]
 [ext_resource type="Texture2D" uid="uid://cr6fl34on0sap" path="res://addons/nSDK/assets/crosshairs/default.png" id="2_u6u2y"]
-[ext_resource type="Texture2D" uid="uid://7p4axumtnwlr" path="res://addons/nSDK/assets/crosshairs/pickup.png" id="3_u6u2y"]
+[ext_resource type="Script" uid="uid://tn8iveh026jr" path="res://addons/nInput/input/input_handler.gd" id="3_1o76q"]
+[ext_resource type="Script" uid="uid://bijo66g2fo38d" path="res://addons/nSDK/scripts/player/raycast.gd" id="4_1o76q"]
 [ext_resource type="Script" uid="uid://d07tytvn1sipl" path="res://addons/nSDK/menus/pause.gd" id="4_henjy"]
 [ext_resource type="Script" uid="uid://b5ndjat5xuetk" path="res://addons/nSDK/scripts/buttons/toggle_menu.gd" id="5_1o76q"]
 [ext_resource type="Script" uid="uid://jkidfsjb8wj1" path="res://addons/nSDK/scripts/buttons/load_scene.gd" id="6_xjik2"]
@@ -11,32 +12,23 @@
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_x6imc"]
 radius = 0.3865
 
-[sub_resource type="GDScript" id="GDScript_henjy"]
-resource_name = "set cull mask"
-script/source = "extends Node3D
-
-@export var render_layer: int = 2
-
-func update_render_layer() -> void:
-	for child in find_children(\"*\", \"VisualInstance3D\", true, false):
-		child.layers = render_layer
-"
-
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qlf07"]
 
-[node name="Local Player" type="CharacterBody3D" unique_id=2080049241 node_paths=PackedStringArray("collision_shape", "camera", "raycast", "equip_tool_node", "equip_tool_camera", "line_mesh", "crosshair_object")]
+[node name="Local Player" type="CharacterBody3D" unique_id=2080049241 node_paths=PackedStringArray("collision_shape", "camera", "input_handler", "equip_tool_node", "line_mesh", "crosshair_object")]
 script = ExtResource("1_8epgj")
 collision_shape = NodePath("CollisionShape3D")
 camera = NodePath("CollisionShape3D/Camera3D")
-raycast = NodePath("CollisionShape3D/Camera3D/RayCast3D")
-equip_tool_node = NodePath("CollisionShape3D/Camera3D/SubViewportContainer/SubViewport/Equip Tool Camera3D/Equip Tool Node")
-equip_tool_camera = NodePath("CollisionShape3D/Camera3D/SubViewportContainer/SubViewport/Equip Tool Camera3D")
+input_handler = NodePath("nInputHandler")
+equip_tool_node = NodePath("CollisionShape3D/Camera3D/Equip Tool Node")
 line_mesh = NodePath("PickupLine")
 line_color = Color(1, 1, 1, 1)
 crosshair_object = NodePath("MarginContainer/Crosshair")
-default = ExtResource("2_u6u2y")
-pickup = ExtResource("3_u6u2y")
+default_crosshair = ExtResource("2_u6u2y")
 metadata/_custom_type_script = "uid://dpjg6dy1ck2ka"
+
+[node name="nInputHandler" type="Node" parent="." unique_id=1263920025]
+script = ExtResource("3_1o76q")
+metadata/_custom_type_script = "uid://tn8iveh026jr"
 
 [node name="PickupLine" type="MeshInstance3D" parent="." unique_id=1178700424]
 
@@ -47,35 +39,13 @@ shape = SubResource("CapsuleShape3D_x6imc")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 cull_mask = 1048573
 
-[node name="RayCast3D" type="RayCast3D" parent="CollisionShape3D/Camera3D" unique_id=1905346001]
-target_position = Vector3(0, 0, -3)
-collision_mask = 3
-collide_with_areas = true
+[node name="Equip Tool Node" type="Node3D" parent="CollisionShape3D/Camera3D" unique_id=1015490266]
+transform = Transform3D(-0.02411376, -0.13566524, 0.99046135, 0.94677585, 0.3150128, 0.06619806, -0.32098883, 0.9393411, 0.12084854, 0.1803467, -0.1993545, -0.22239381)
 
-[node name="SubViewportContainer" type="SubViewportContainer" parent="CollisionShape3D/Camera3D" unique_id=1568070950]
-z_index = -999
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -512.0
-offset_top = -512.0
-grow_horizontal = 0
-grow_vertical = 0
-
-[node name="SubViewport" type="SubViewport" parent="CollisionShape3D/Camera3D/SubViewportContainer" unique_id=1708668623]
-transparent_bg = true
-handle_input_locally = false
-render_target_update_mode = 4
-
-[node name="Equip Tool Camera3D" type="Camera3D" parent="CollisionShape3D/Camera3D/SubViewportContainer/SubViewport" unique_id=1129013241]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-cull_mask = 2
-
-[node name="Equip Tool Node" type="Node3D" parent="CollisionShape3D/Camera3D/SubViewportContainer/SubViewport/Equip Tool Camera3D" unique_id=1015490266]
-transform = Transform3D(-0.17377315, 0.32707876, 0.9288824, 0.9467759, 0.31501284, 0.066198066, -0.27095792, 0.8909468, -0.3644111, 0.03972378, -0.10517287, -0.07934314)
-script = SubResource("GDScript_henjy")
+[node name="PlayerRaycast3D" type="Node3D" parent="CollisionShape3D/Camera3D" unique_id=507420395 node_paths=PackedStringArray("player")]
+script = ExtResource("4_1o76q")
+player = NodePath("../../..")
+metadata/_custom_type_script = "uid://bijo66g2fo38d"
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=190845143]
 z_index = -5

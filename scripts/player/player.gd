@@ -3,32 +3,27 @@ class_name PlayerMovement
 
 @export var collision_shape: CollisionShape3D
 @export var camera: Camera3D
-@export var raycast: RayCast3D
-@export var profile: nInputProfile = preload("res://controls/profile.tres")
+@export var input_handler: nInputHandler
 
 @export_group("Equip")
 @export var equip_tool_node: Node3D
-@export var equip_tool_camera: Camera3D
-var equiped_tool: Tool
+var equiped_tool: Node3D = null
+var equiped_tool_original_parent: Node3D = null
 
 @export_group("Pickup")
 @export var line_mesh: MeshInstance3D
 @export var line_color: Color
 
-var immediate_mesh: ImmediateMesh
 var holding: Node3D
 var holding_position: Vector3
-var grab_start_position: Vector3
-var grab_start_distance: float
+var holding_distance: float
 
 var line_material := StandardMaterial3D.new()
 var line_mesh_data := ImmediateMesh.new()
 
 @export_group("Crosshair")
 @export var crosshair_object: TextureRect
-@export var default: Texture2D
-@export var pickup: Texture2D
-@export var tool: Texture2D
+@export var default_crosshair: Texture2D
 
 @export_group("Settings")
 @export var strength := 50.0
@@ -52,6 +47,7 @@ const CROUCH_HEIGHT := {
 	CrouchState.PRONE: 0.5
 }
 
+# player
 const LOOK_ACTION := &"player_look"
 const JUMP_ACTION := &"player_jump"
 const CROUCH_ACTION := &"player_crouch"
@@ -59,11 +55,16 @@ const RUN_ACTION := &"player_run"
 const MOVE_ACTION := &"player_move"
 const PICKUP_ACTION := &"player_pickup"
 const EQUIP_ACTION := &"player_equip"
-
+# movement
 const MOVE_RIGHT := &"player_move_right"
 const MOVE_LEFT := &"player_move_left"
 const MOVE_FORWARD := &"player_move_forward"
 const MOVE_BACK := &"player_move_back"
+
+# tools
+const SCREW_IN_ACTION := &"tool_screw_in"
+const SCREW_OUT_ACTION := &"tool_screw_out"
+const TOOL_ACTION := &"tool_action"
 
 var crouch_state := CrouchState.STANDING
 var running := false
@@ -86,41 +87,11 @@ func _ready() -> void:
 	
 	collision_shape.shape = collision_shape.shape.duplicate()
 
-	var look := profile.get_action(LOOK_ACTION)
-	var jump := profile.get_action(JUMP_ACTION)
-	var crouch := profile.get_action(CROUCH_ACTION)
-	var equip := profile.get_action(EQUIP_ACTION)
-
-	if look:
-		look.value_changed.connect(_on_look)
-
-	if jump:
-		jump.value_changed.connect(_on_jump)
-
-	if crouch:
-		crouch.value_changed.connect(_on_crouch)
-	
-	if equip:
-		equip.value_changed.connect(_on_equip)
-
+	input_handler.action_value_changed.connect(_on_action_value_change)
 
 func _exit_tree() -> void:
-	var look := profile.get_action(LOOK_ACTION)
-	var jump := profile.get_action(JUMP_ACTION)
-	var crouch := profile.get_action(CROUCH_ACTION)
-	var equip := profile.get_action(EQUIP_ACTION)
-
-	if look and look.value_changed.is_connected(_on_look):
-		look.value_changed.disconnect(_on_look)
-
-	if jump and jump.value_changed.is_connected(_on_jump):
-		jump.value_changed.disconnect(_on_jump)
-
-	if crouch and crouch.value_changed.is_connected(_on_crouch):
-		crouch.value_changed.disconnect(_on_crouch)
-	
-	if equip and equip.value_changed.is_connected(_on_equip):
-		equip.value_changed.disconnect(_on_equip)
+	if input_handler.action_value_changed.is_connected(_on_action_value_change):
+		input_handler.action_value_changed.disconnect(_on_action_value_change)
 
 func draw_grab_line(start: Vector3, end: Vector3) -> void:
 	line_mesh_data.clear_surfaces()
@@ -141,14 +112,7 @@ func draw_grab_line(start: Vector3, end: Vector3) -> void:
 
 	line_mesh_data.surface_end()
 
-func _input(event: InputEvent) -> void:
-	if not PauseMenu.paused:
-		profile.input_handler(event)
-
-
 func _process(delta: float) -> void:
-	equip_tool_camera.transform = camera.transform
-	
 	Input.mouse_mode = (
 		Input.MOUSE_MODE_VISIBLE
 		if PauseMenu.paused
@@ -158,45 +122,38 @@ func _process(delta: float) -> void:
 	if PauseMenu.paused:
 		return
 	
-	_on_look(profile.get_action_value(LOOK_ACTION), delta)
+	_on_look(input_handler.get_action_value(LOOK_ACTION), delta)
+
+func equip_tool(tool: Node3D):
+	equiped_tool = tool
+	equiped_tool.update(self, 1)
+	equiped_tool_original_parent = equiped_tool.get_parent()
+	tool.reparent(equip_tool_node, false)
+	tool.transform = Transform3D.IDENTITY
+	
+	if tool.has_method("equip"):
+		tool.equip()
+
+func unequip_tool():
+	if equiped_tool:
+		equiped_tool.reparent(equiped_tool_original_parent, true)
+	
+		if equiped_tool.has_method("unequip"):
+			equiped_tool.unequip()
 
 func _physics_process(delta: float) -> void:
 	if PauseMenu.paused:
 		return
-	crosshair_object.texture = default
 
-	if raycast.is_colliding():
-		var object := raycast.get_collider()
-
-		if (object.is_in_group("pickups") and object is RigidBody3D) or object is Tool:
-			if object is Tool:
-				crosshair_object.texture = tool
-			else:
-				crosshair_object.texture = pickup
-
-			if (
-				profile.get_action_value(PICKUP_ACTION).length() > 0.5
-				and holding == null
-				and not object.freeze
-			):
-				holding = object
-				holding_position = holding.to_local(
-					raycast.get_collision_point()
-				)
-
-				grab_start_distance = global_position.distance_to(
-					raycast.get_collision_point()
-				)
-
-	if equiped_tool is Tool:
+	if equiped_tool and equiped_tool.has_method("update"):
 		equiped_tool.update(self, delta)
 
-	if profile.get_action_value(PICKUP_ACTION).length() <= 0.5:
+	if input_handler.get_action_value(PICKUP_ACTION).length() <= 0.5:
 		holding = null
 
 	if holding != null and is_instance_valid(holding):
 		var target_position = camera.to_global(
-			Vector3(0, 0, -grab_start_distance)
+			Vector3(0, 0, -holding_distance)
 		)
 		var current_position = holding.to_global(holding_position)
 
@@ -207,7 +164,7 @@ func _physics_process(delta: float) -> void:
 			current_position
 		)
 
-		if current_distance > grab_start_distance + hold_distance:
+		if current_distance > holding_distance + hold_distance:
 			holding = null
 		else:
 			var mass_ratio = holding.mass / strength
@@ -244,16 +201,16 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 
 	var move_input := Vector2(
-		profile.get_action_value(MOVE_RIGHT).length()
-			- profile.get_action_value(MOVE_LEFT).length(),
-		profile.get_action_value(MOVE_BACK).length()
-			- profile.get_action_value(MOVE_FORWARD).length()
+		input_handler.get_action_value(MOVE_RIGHT).length()
+			- input_handler.get_action_value(MOVE_LEFT).length(),
+		input_handler.get_action_value(MOVE_BACK).length()
+			- input_handler.get_action_value(MOVE_FORWARD).length()
 	)
 
-	move_input += profile.get_action_value(MOVE_ACTION)
+	move_input += input_handler.get_action_value(MOVE_ACTION)
 	move_input = move_input.limit_length(1.0)
 
-	if profile.get_action_value(RUN_ACTION).length() > 0.5:
+	if input_handler.get_action_value(RUN_ACTION).length() > 0.5:
 		running = true
 	
 	if move_input.length_squared() < 0.2:
@@ -278,87 +235,50 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-func _on_equip(value: Vector2) -> void:
+func _on_action_value_change(action: nInputAction, value: Vector2) -> void:
+	if action.id == LOOK_ACTION:
+		_on_look(value)
+	
 	if value.length() <= 0.5:
 		return
-
-	if equiped_tool is Tool:
-		equiped_tool.__unequip_internal()
+	
+	match action.id:
+		TOOL_ACTION:
+			if equiped_tool and equiped_tool.has_method("action"):
+				equiped_tool.action()
 		
-		for child in equip_tool_node.get_children():
-			child.queue_free()
+		SCREW_IN_ACTION:
+			if equiped_tool and equiped_tool.has_method("screw_in"):
+				equiped_tool.screw_in()
 		
-		if not equiped_tool.frozen:
-			equiped_tool.global_position = raycast.to_global(
-				raycast.target_position
-			) if not raycast.is_colliding() else raycast.get_collision_point()
+		SCREW_OUT_ACTION:
+			if equiped_tool and equiped_tool.has_method("screw_out"):
+				equiped_tool.screw_out()
+		
+		JUMP_ACTION:
+			if not is_on_floor() or PauseMenu.paused:
+				return
+
+			velocity.y = jump_velocity
+			crouch_state = CrouchState.PRONE
 			
-			if raycast.is_colliding():
-				var lowest_point := INF
+			_on_crouch()
+		
+		CROUCH_ACTION:
+			_on_crouch()
+		
+		EQUIP_ACTION:
+			if equiped_tool:
+				unequip_tool()
 
-				for child in equiped_tool.find_children("*", "CollisionShape3D", true, false):
-					var collision := child as CollisionShape3D
-					var aabb := collision.shape.get_debug_mesh().get_aabb()
-					var world_aabb := collision.global_transform * aabb
-
-					lowest_point = min(lowest_point, world_aabb.position.y)
-
-				for child in equiped_tool.find_children("*", "CollisionPolygon3D", true, false):
-					var polygon := child as CollisionPolygon3D
-
-					for point in polygon.polygon:
-						var world_point := polygon.to_global(Vector3(point.x, point.y, 0))
-						lowest_point = min(lowest_point, world_point.y)
-
-				if lowest_point != INF:
-					equiped_tool.global_position.y -= lowest_point
-
-	if raycast.is_colliding():
-		var object := raycast.get_collider()
-
-		if object is Tool and object != equiped_tool:
-			equiped_tool = object
-			
-			if equiped_tool.model:
-				var new_model = equiped_tool.model.duplicate()
-				
-				new_model.transform = Transform3D.IDENTITY
-				new_model.visible = true
-				equip_tool_node.add_child(new_model)
-				
-				if equip_tool_node.has_method("update_render_layer"):
-					equip_tool_node.update_render_layer()
-			
-			equiped_tool.__equip_internal()
-		else:
-			equiped_tool = null
-	else:
-		equiped_tool = null
-
-func _on_look(value: Vector2, delta: float = 1.0) -> void:
+func _on_look(value: Vector2, delta: float = 1):
 	rotate_y(-value.x * look_sensitivity * 2.0 * delta)
 
 	camera.rotate_x(-value.y * look_sensitivity * 2.0 * delta)
 	camera.rotation.x = clampf(camera.rotation.x, -PI / 2.0, PI / 2.0)
 
-func _on_jump(value: Vector2) -> void:
-	if not is_on_floor() or PauseMenu.paused:
-		return
-	
-	if value.length() <= 0.5:
-		return
-
-	velocity.y = jump_velocity
-	crouch_state = CrouchState.PRONE
-	
-	_on_crouch(Vector2(1,0))
-
-
-func _on_crouch(value: Vector2) -> void:
+func _on_crouch():
 	if PauseMenu.paused:
-		return
-	
-	if value.length() <= 0.5:
 		return
 	
 	running = false
@@ -387,7 +307,6 @@ func _on_crouch(value: Vector2) -> void:
 	crouch_tween.tween_property(
 		camera,
 		"position:y",
-		CROUCH_HEIGHT[crouch_state] / 10 / 3,
+		CROUCH_HEIGHT[crouch_state] / (10 / 3),
 		0.15
 	)
-	

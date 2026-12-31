@@ -229,10 +229,9 @@ grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-current_tab = 1
+current_tab = 0
 
 [node name="Audio" type="Panel" parent="." unique_id=651796412]
-visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_j5a6p")
 metadata/_tab_index = 0
@@ -280,6 +279,7 @@ size_flags_vertical = 1
 text = "100"
 
 [node name="Graphics" type="Panel" parent="." unique_id=1257055690]
+visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxEmpty_u44wc")
 metadata/_tab_index = 1
